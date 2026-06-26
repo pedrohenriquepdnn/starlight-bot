@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bot Extrator de Dados</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Bot Extrator de Dados</h1>
+            <p>Extraia dados de sites com login automático</p>
+        </header>
+
+        <div class="status-bar">
+            <span id="status">🟢 Sistema pronto</span>
+            <span id="dadosCount">0 registros</span>
+        </div>
+
+        <div class="control-panel">
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="urlInput" 
+                    placeholder="https://jogofamous.com/pagina-alvo" 
+                    value="https://jogofamous.com/"
+                >
+                <button id="extractBtn" class="btn-primary">
+                    🔍 Extrair Dados
+                </button>
+            </div>
+
+            <div class="action-buttons">
+                <button id="clearBtn" class="btn-danger">
+                    🗑️ Limpar Dados
+                </button>
+                <button id="refreshBtn" class="btn-secondary">
+                    🔄 Atualizar
+                </button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading" style="display:none;">
+            <div class="spinner"></div>
+            <p>Extraindo dados... Aguarde</p>
+        </div>
+
+        <div class="table-container">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Dados Extraídos</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr>
+                        <td colspan="3" class="empty-message">
+                            Nenhum dado extraído ainda. Clique em "Extrair Dados"
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

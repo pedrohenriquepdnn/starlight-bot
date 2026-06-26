@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: bot-extrator
+    runtime: node
+    buildCommand: npm install && npx playwright install
+    startCommand: npm start
+    envVars:
+      - key: EMAIL
+        sync: false
+      - key: SENHA
+        sync: false
+    buildFilter:
+      paths:
+      - package.json
+      - package-lock.json
+      - server.js
+      - public/**
