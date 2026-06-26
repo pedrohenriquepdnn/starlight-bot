@@ -5,9 +5,7 @@
   "description": "Bot extrator de dados - Starlight",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "postinstall": "npx playwright install chromium --force",
-    "build": "npx playwright install chromium --force && npx playwright install-deps chromium"
+    "start": "node server.js"
   },
   "dependencies": {
     "express": "^4.18.2",
