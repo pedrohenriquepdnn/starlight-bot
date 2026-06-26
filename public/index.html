@@ -3,64 +3,180 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bot Extrator de Dados</title>
+    <title>📊 Starlight - Dashboard Gravadora</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>🤖 Bot Extrator de Dados</h1>
-            <p>Extraia dados de sites com login automático</p>
+            <h1>🌟 Starlight - Dashboard da Gravadora</h1>
+            <p>Monitoramento de vendas, streams e lucros</p>
         </header>
 
+        <!-- Status Bar -->
         <div class="status-bar">
-            <span id="status">🟢 Sistema pronto</span>
-            <span id="dadosCount">0 registros</span>
+            <div class="status-left">
+                <span id="status">🟢 Sistema pronto</span>
+            </div>
+            <div class="status-right">
+                <span id="ultimaAtualizacao">📅 Última atualização: Nunca</span>
+                <span id="proximoPagamento">💰 Próximo pagamento: --</span>
+            </div>
         </div>
 
+        <!-- Controles -->
         <div class="control-panel">
-            <div class="input-group">
-                <input 
-                    type="text" 
-                    id="urlInput" 
-                    placeholder="https://jogofamous.com/pagina-alvo" 
-                    value="https://jogofamous.com/"
-                >
-                <button id="extractBtn" class="btn-primary">
-                    🔍 Extrair Dados
-                </button>
-            </div>
-
-            <div class="action-buttons">
-                <button id="clearBtn" class="btn-danger">
-                    🗑️ Limpar Dados
-                </button>
-                <button id="refreshBtn" class="btn-secondary">
-                    🔄 Atualizar
-                </button>
-            </div>
+            <button id="extractBtn" class="btn-primary">
+                🔍 Extrair Dados Agora
+            </button>
+            <button id="clearBtn" class="btn-danger">
+                🗑️ Limpar Dados
+            </button>
+            <button id="refreshBtn" class="btn-secondary">
+                🔄 Atualizar Dashboard
+            </button>
         </div>
 
+        <!-- Loading -->
         <div class="loading" id="loading" style="display:none;">
             <div class="spinner"></div>
-            <p>Extraindo dados... Aguarde</p>
+            <p>⏳ Extraindo dados da gravadora... Aguarde</p>
+            <p class="subtext">Isso pode levar alguns segundos</p>
         </div>
 
-        <div class="table-container">
-            <table id="dataTable">
-                <thead>
-                    <tr>
-                        <th>Dados Extraídos</th>
-                    </tr>
-                </thead>
-                <tbody id="tableBody">
-                    <tr>
-                        <td colspan="3" class="empty-message">
-                            Nenhum dado extraído ainda. Clique em "Extrair Dados"
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+        <!-- Cards de Resumo -->
+        <div class="resumo-cards">
+            <div class="card-resumo">
+                <div class="card-icon">🎵</div>
+                <div class="card-info">
+                    <span class="card-valor" id="trabalhosLancados">0</span>
+                    <span class="card-label">Trabalhos Lançados</span>
+                </div>
+            </div>
+            <div class="card-resumo">
+                <div class="card-icon">💰</div>
+                <div class="card-info">
+                    <span class="card-valor" id="vendasTotais">0</span>
+                    <span class="card-label">Vendas Totais</span>
+                </div>
+            </div>
+            <div class="card-resumo">
+                <div class="card-icon">🎧</div>
+                <div class="card-info">
+                    <span class="card-valor" id="streamsTotais">0</span>
+                    <span class="card-label">Streams Totais</span>
+                </div>
+            </div>
+            <div class="card-resumo">
+                <div class="card-icon">👤</div>
+                <div class="card-info">
+                    <span class="card-valor" id="totalArtistas">0</span>
+                    <span class="card-label">Total de Artistas</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Abas de navegação -->
+        <div class="tabs-container">
+            <div class="tabs-header">
+                <button class="tab-btn active" data-tab="catalogo">📋 Catálogo</button>
+                <button class="tab-btn" data-tab="vendas">💵 Vendas</button>
+                <button class="tab-btn" data-tab="streams">🎧 Streams</button>
+                <button class="tab-btn" data-tab="lucros-trabalhos">💰 Lucros Trabalhos</button>
+                <button class="tab-btn" data-tab="lucros-shows">🎤 Lucros Shows</button>
+            </div>
+
+            <div class="tabs-content">
+                <!-- Catálogo -->
+                <div class="tab-pane active" id="tab-catalogo">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Artista</th>
+                                    <th>Título</th>
+                                    <th>Vendas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="catalogoBody">
+                                <tr><td colspan="4" class="empty-message">Nenhum dado no catálogo</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Vendas -->
+                <div class="tab-pane" id="tab-vendas">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Artista</th>
+                                    <th>Vendas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vendasBody">
+                                <tr><td colspan="2" class="empty-message">Nenhum dado de vendas</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Streams -->
+                <div class="tab-pane" id="tab-streams">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Artista</th>
+                                    <th>Streams</th>
+                                </tr>
+                            </thead>
+                            <tbody id="streamsBody">
+                                <tr><td colspan="2" class="empty-message">Nenhum dado de streams</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Lucros Trabalhos -->
+                <div class="tab-pane" id="tab-lucros-trabalhos">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Artista</th>
+                                    <th>Dólares (US$)</th>
+                                    <th>FCoins</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lucrosTrabalhosBody">
+                                <tr><td colspan="3" class="empty-message">Nenhum lucro de trabalhos</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Lucros Shows -->
+                <div class="tab-pane" id="tab-lucros-shows">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Artista</th>
+                                    <th>Data</th>
+                                    <th>Show</th>
+                                    <th>Lucros</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lucrosShowsBody">
+                                <tr><td colspan="4" class="empty-message">Nenhum lucro de shows</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
