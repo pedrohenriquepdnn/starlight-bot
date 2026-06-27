@@ -17,7 +17,7 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
 
-// Estrutura de dados da gravadora
+// Armazenar dados extraídos
 let dadosGravadora = {
   resumo: {
     trabalhosLancados: 0,
@@ -34,53 +34,56 @@ let dadosGravadora = {
   proximoPagamento: null
 };
 
-// FUNÇÃO: Login e navegação
+// FUNÇÃO REUTILIZÁVEL: Login e navegação inicial (ORIGINAL)
 async function fazerLoginENavegar(page, urlDestino = null) {
-  try {
-    await page.goto('https://jogofamous.com/index.php', {
+  // Ir para página de login
+  await page.goto('https://jogofamous.com/index.php', {
+    timeout: 60000,
+    waitUntil: 'domcontentloaded'
+  });
+  
+  // Usar credenciais do .env
+  const email = process.env.EMAIL
+  const senha = process.env.SENHA
+  
+  const allInputs = await page.locator('input').all();
+  
+  await allInputs[6].fill(email);
+  await allInputs[7].fill(senha);
+  
+  await Promise.all([
+    page.waitForNavigation({ timeout: 60000 }),
+    allInputs[8].click()
+  ]);
+  
+  console.log("✅ Logado com sucesso!");
+  
+  // Se tiver URL de destino, navega para ela
+  if (urlDestino) {
+    await page.goto(urlDestino, {
       timeout: 60000,
-      waitUntil: 'domcontentloaded'
+      waitUntil: 'networkidle'
     });
-    
-    const email = process.env.EMAIL || 'chasehawke575@gmail.com';
-    const senha = process.env.SENHA || 'tyler@8017';
-    
-    const allInputs = await page.locator('input').all();
-    
-    if (allInputs.length < 9) {
-      throw new Error('Formulário de login não encontrado');
-    }
-    
-    await allInputs[6].fill(email);
-    await allInputs[7].fill(senha);
-    
-    await Promise.all([
-      page.waitForNavigation({ timeout: 60000 }),
-      allInputs[8].click()
-    ]);
-    
-    console.log("✅ Logado com sucesso!");
-    
-    if (urlDestino) {
-      await page.goto(urlDestino, {
-        timeout: 60000,
-        waitUntil: 'networkidle'
-      });
-      console.log(`📍 Navegou para: ${urlDestino}`);
-    }
-    
-    return true;
-  } catch (error) {
-    console.error('❌ Erro no login:', error);
-    throw error;
+    console.log(`📍 Navegou para: ${urlDestino}`);
   }
 }
 
-// FUNÇÃO: Extrair dados completos da gravadora
+// FUNÇÃO: Extrair dados da gravadora
 async function extrairDadosGravadora(page) {
+  console.log('📊 Extraindo dados...');
+  
+  // Aguardar os cards carregarem
+  await page.waitForSelector('.widget-rounded-circle', { timeout: 30000 });
+  await page.waitForTimeout(2000);
+  
   return await page.evaluate(() => {
     const dados = {
-      resumo: {},
+      resumo: {
+        trabalhosLancados: 0,
+        vendasTotais: 0,
+        streamsTotais: 0,
+        totalArtistas: 0
+      },
       catalogo: [],
       vendas: [],
       streams: [],
@@ -89,20 +92,28 @@ async function extrairDadosGravadora(page) {
     };
 
     // 1. Extrair cards de resumo
-    const cards = document.querySelectorAll('.widget-rounded-circle .card-body .row');
-    if (cards.length >= 4) {
-      const valores = document.querySelectorAll('.widget-rounded-circle .text-end b');
-      const labels = document.querySelectorAll('.widget-rounded-circle .text-muted');
+    const cards = document.querySelectorAll('.widget-rounded-circle');
+    cards.forEach((card) => {
+      const valorElement = card.querySelector('.text-end b, .text-dark .counter');
+      const labelElement = card.querySelector('.text-muted');
       
-      if (valores.length >= 4 && labels.length >= 4) {
-        dados.resumo.trabalhosLancados = parseInt(valores[0].textContent.replace(/,/g, '')) || 0;
-        dados.resumo.vendasTotais = parseInt(valores[1].textContent.replace(/,/g, '')) || 0;
-        dados.resumo.streamsTotais = parseInt(valores[2].textContent.replace(/,/g, '')) || 0;
-        dados.resumo.totalArtistas = parseInt(valores[3].textContent.replace(/,/g, '')) || 0;
+      if (valorElement && labelElement) {
+        const valor = valorElement.textContent.trim().replace(/,/g, '');
+        const label = labelElement.textContent.trim();
+        
+        if (label.includes('Trabalhos lançados')) {
+          dados.resumo.trabalhosLancados = parseInt(valor) || 0;
+        } else if (label.includes('Vendas totais')) {
+          dados.resumo.vendasTotais = parseInt(valor) || 0;
+        } else if (label.includes('Streams totais')) {
+          dados.resumo.streamsTotais = parseInt(valor) || 0;
+        } else if (label.includes('Total de artistas')) {
+          dados.resumo.totalArtistas = parseInt(valor) || 0;
+        }
       }
-    }
+    });
 
-    // 2. Extrair Catálogo (tab #catalogo)
+    // 2. Extrair Catálogo
     const catalogoTab = document.querySelector('#catalogo');
     if (catalogoTab) {
       const rows = catalogoTab.querySelectorAll('table tbody tr');
@@ -110,16 +121,16 @@ async function extrairDadosGravadora(page) {
         const cols = row.querySelectorAll('td');
         if (cols.length >= 4) {
           dados.catalogo.push({
-            id: cols[0].textContent.trim(),
-            artista: cols[1].textContent.trim(),
-            titulo: cols[2].textContent.trim(),
-            vendas: cols[3].textContent.trim()
+            id: cols[0]?.textContent?.trim() || '',
+            artista: cols[1]?.textContent?.trim() || '',
+            titulo: cols[2]?.textContent?.trim() || '',
+            vendas: cols[3]?.textContent?.trim() || ''
           });
         }
       });
     }
 
-    // 3. Extrair Vendas (tab #sales)
+    // 3. Extrair Vendas
     const salesTab = document.querySelector('#sales');
     if (salesTab) {
       const rows = salesTab.querySelectorAll('table tbody tr');
@@ -127,14 +138,14 @@ async function extrairDadosGravadora(page) {
         const cols = row.querySelectorAll('td');
         if (cols.length >= 2) {
           dados.vendas.push({
-            artista: cols[0].textContent.trim(),
-            vendas: cols[1].textContent.trim()
+            artista: cols[0]?.textContent?.trim() || '',
+            vendas: cols[1]?.textContent?.trim() || ''
           });
         }
       });
     }
 
-    // 4. Extrair Streams (tab #streams)
+    // 4. Extrair Streams
     const streamsTab = document.querySelector('#streams');
     if (streamsTab) {
       const rows = streamsTab.querySelectorAll('table tbody tr');
@@ -142,14 +153,14 @@ async function extrairDadosGravadora(page) {
         const cols = row.querySelectorAll('td');
         if (cols.length >= 2) {
           dados.streams.push({
-            artista: cols[0].textContent.trim(),
-            streams: cols[1].textContent.trim()
+            artista: cols[0]?.textContent?.trim() || '',
+            streams: cols[1]?.textContent?.trim() || ''
           });
         }
       });
     }
 
-    // 5. Extrair Lucros Trabalhos (tab #lucros)
+    // 5. Extrair Lucros Trabalhos
     const lucrosTab = document.querySelector('#lucros');
     if (lucrosTab) {
       const rows = lucrosTab.querySelectorAll('table tbody tr');
@@ -157,15 +168,15 @@ async function extrairDadosGravadora(page) {
         const cols = row.querySelectorAll('td');
         if (cols.length >= 3) {
           dados.lucrosTrabalhos.push({
-            artista: cols[0].textContent.trim(),
-            dolares: cols[1].textContent.trim(),
-            fcoins: cols[2].textContent.trim()
+            artista: cols[0]?.textContent?.trim() || '',
+            dolares: cols[1]?.textContent?.trim() || '',
+            fcoins: cols[2]?.textContent?.trim() || ''
           });
         }
       });
     }
 
-    // 6. Extrair Lucros Shows (tab #shows)
+    // 6. Extrair Lucros Shows
     const showsTab = document.querySelector('#shows');
     if (showsTab) {
       const rows = showsTab.querySelectorAll('table tbody tr');
@@ -173,10 +184,10 @@ async function extrairDadosGravadora(page) {
         const cols = row.querySelectorAll('td');
         if (cols.length >= 4) {
           dados.lucrosShows.push({
-            artista: cols[0].textContent.trim(),
-            data: cols[1].textContent.trim(),
-            show: cols[2].textContent.trim(),
-            lucros: cols[3].textContent.trim()
+            artista: cols[0]?.textContent?.trim() || '',
+            data: cols[1]?.textContent?.trim() || '',
+            show: cols[2]?.textContent?.trim() || '',
+            lucros: cols[3]?.textContent?.trim() || ''
           });
         }
       });
@@ -186,17 +197,16 @@ async function extrairDadosGravadora(page) {
   });
 }
 
-// FUNÇÃO: Calcular próximo pagamento (Sexta-feira 23:00)
+// FUNÇÃO: Calcular próximo pagamento
 function calcularProximoPagamento() {
   const agora = new Date();
-  const proximaSegunda = new Date(agora);
+  const proximoSexta = new Date(agora);
   
-  // Encontrar a próxima sexta-feira
-  const diasAteSexta = (5 - agora.getDay() + 7) % 7 || 7; // Se for sexta, pega a próxima
-  proximaSegunda.setDate(agora.getDate() + diasAteSexta);
-  proximaSegunda.setHours(23, 0, 0, 0);
+  const diasAteSexta = (5 - agora.getDay() + 7) % 7 || 7;
+  proximoSexta.setDate(agora.getDate() + diasAteSexta);
+  proximoSexta.setHours(23, 0, 0, 0);
   
-  return proximaSegunda;
+  return proximoSexta;
 }
 
 // ROTA: Extrair dados da gravadora
@@ -204,10 +214,10 @@ app.post('/api/extract-gravadora', async (req, res) => {
   let browser = null;
   
   try {
-    console.log('🚀 Iniciando extração de dados da gravadora...');
+    console.log('🚀 Iniciando extração...');
     
     browser = await chromium.launch({
-      headless: true,
+      headless: true,  // true em produção, false para debug
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',
@@ -220,17 +230,14 @@ app.post('/api/extract-gravadora', async (req, res) => {
     const context = await browser.newContext();
     const page = await context.newPage();
     
-    // Fazer login e ir para a página da gravadora
+    // Fazer login e ir para página da gravadora
     const urlGravadora = 'https://jogofamous.com/painelgrav?p=catalogs&n=infos';
     await fazerLoginENavegar(page, urlGravadora);
-    
-    // Aguardar o conteúdo carregar
-    await page.waitForSelector('.card-body.paddingcard', { timeout: 30000 });
     
     // Extrair dados
     const dados = await extrairDadosGravadora(page);
     
-    // Atualizar dados globais
+    // Atualizar dados
     dadosGravadora = {
       ...dados,
       ultimaAtualizacao: new Date().toISOString(),
@@ -238,7 +245,7 @@ app.post('/api/extract-gravadora', async (req, res) => {
     };
     
     console.log('✅ Dados extraídos com sucesso!');
-    console.log(`📊 Resumo: ${dados.resumo.totalArtistas} artistas, ${dados.resumo.vendasTotais} vendas`);
+    console.log(`📊 ${dadosGravadora.resumo.totalArtistas} artistas, ${dadosGravadora.resumo.vendasTotais} vendas`);
     
     await browser.close();
     
@@ -249,32 +256,21 @@ app.post('/api/extract-gravadora', async (req, res) => {
     });
     
   } catch (error) {
-    console.error('❌ Erro na extração:', error);
+    console.error('❌ Erro:', error);
     if (browser) await browser.close();
     
     res.status(500).json({
       success: false,
-      error: error.message,
-      detalhes: 'Erro ao extrair dados da gravadora.'
+      error: error.message
     });
   }
 });
 
-// ROTA: Buscar dados atuais
+// ROTA: Buscar dados
 app.get('/api/dados-gravadora', (req, res) => {
   res.json({
     success: true,
     dados: dadosGravadora,
-    ultimaAtualizacao: dadosGravadora.ultimaAtualizacao,
-    proximoPagamento: dadosGravadora.proximoPagamento
-  });
-});
-
-// ROTA: Buscar apenas resumo
-app.get('/api/resumo', (req, res) => {
-  res.json({
-    success: true,
-    resumo: dadosGravadora.resumo,
     ultimaAtualizacao: dadosGravadora.ultimaAtualizacao,
     proximoPagamento: dadosGravadora.proximoPagamento
   });
@@ -292,22 +288,17 @@ app.delete('/api/dados-gravadora', (req, res) => {
     ultimaAtualizacao: null,
     proximoPagamento: null
   };
-  res.json({ success: true, message: 'Dados limpos com sucesso!' });
+  res.json({ success: true, message: 'Dados limpos!' });
 });
 
 // ROTA: Status
 app.get('/api/status', (req, res) => {
   res.json({
     status: 'online',
-    timestamp: new Date().toISOString(),
-    dadosGravadora: {
-      artistas: dadosGravadora.resumo.totalArtistas || 0,
-      ultimaAtualizacao: dadosGravadora.ultimaAtualizacao
-    }
+    timestamp: new Date().toISOString()
   });
 });
 
 app.listen(PORT, () => {
   console.log(`🚀 Servidor rodando em http://localhost:${PORT}`);
-  console.log(`📊 Dashboard disponível em http://localhost:${PORT}`);
 });
